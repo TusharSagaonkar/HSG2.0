@@ -1,0 +1,15 @@
+{% load i18n %}
+{% if request.user.is_authenticated and portal_menu %}
+<nav class="portal-subnav" aria-label="{{ portal_menu }} sections">
+  <div class="portal-subnav__inner" role="tablist" aria-label="{{ portal_menu }} sections" data-portal-tabs data-menu="{{ portal_menu }}">
+    {% for item in portal_menu_links %}
+      <a class="portal-subnav__tab{% if request.path == item.url %} is-active{% endif %}"
+         href="{{ item.url }}" role="tab" aria-selected="{% if request.path == item.url %}true{% else %}false{% endif %}"
+         tabindex="{% if request.path == item.url %}0{% else %}-1{% endif %}"
+         hx-get="{{ item.url }}" hx-target="#portal-content" hx-select="#portal-content"
+         hx-select-oob="#right-panel" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#workspace-loading"
+         data-portal-tab="{{ item.label }}">{{ item.label }}</a>
+    {% endfor %}
+  </div>
+</nav>
+{% endif %}

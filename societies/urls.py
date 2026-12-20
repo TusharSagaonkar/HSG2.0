@@ -13,6 +13,10 @@ urlpatterns = [
     
     # HTMX endpoints
     path('validate-field/', views.validate_field, name='validate-field'),
+    path('api/pincode/<str:pin_code>/', views.pincode_lookup, name='pincode-lookup'),
+    path('api/ifsc/<str:ifsc_code>/', views.ifsc_lookup_view, name='ifsc-lookup'),
+    path('documents/<int:pk>/download/', views.document_download, name='document-download'),
+    path('bank-accounts/<int:pk>/delete/', views.bank_account_delete, name='bank-account-delete'),
     path('<int:pk>/config/', views.society_config, name='society-config'),
     path('<int:pk>/stats/', views.society_stats, name='society-stats'),
     path('<int:pk>/activity/', views.society_activity, name='society-activity'),

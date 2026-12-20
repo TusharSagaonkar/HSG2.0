@@ -14,25 +14,6 @@
 {% endblock dashboard_subtitle %}
 
 {% block content %}
-  <div class="action-bar action-bar--responsive">
-    <a href="{% url 'accounting:voucher-entry' %}" class="btn-action btn-action--primary">
-      <i class="fas fa-plus-circle me-1"></i>{% translate "Voucher Entry" %}
-    </a>
-    <a href="{% url 'accounting:voucher-posting' %}" class="btn-action btn-action--success">
-      <i class="fas fa-check-circle me-1"></i>{% translate "Voucher Posting" %}
-    </a>
-    <div class="action-bar__separator"></div>
-    <a href="{% url 'accounting:account-list' %}" class="btn-action btn-action--info">
-      <i class="fas fa-list me-1"></i>{% translate "Account List" %}
-    </a>
-    <a href="{% url 'accounting:account-tree' %}" class="btn-action btn-action--secondary">
-      <i class="fas fa-sitemap me-1"></i>{% translate "Account Tree" %}
-    </a>
-    <a href="{% url 'accounting:trial-balance' %}" class="btn-action btn-action--warning">
-      <i class="fas fa-balance-scale me-1"></i>{% translate "Trial Balance" %}
-    </a>
-  </div>
-
   <div class="row g-3 mb-4">
     <div class="col-12 col-sm-6 col-xl-3">
       {% include "components/stat_card.html" with icon="fas fa-list" label=_("Accounts") value=total_accounts color="primary" %}

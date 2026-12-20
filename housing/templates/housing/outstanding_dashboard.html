@@ -17,16 +17,6 @@
 {% block content %}
   <div class="action-bar action-bar--responsive mb-4">
     <div class="action-bar__group">
-      <a href="{% url 'housing:dashboard' %}" class="btn-action btn-action--secondary">
-        <i class="fas fa-arrow-left me-1"></i>{% translate "Dashboard" %}
-      </a>
-    </div>
-    <div class="action-bar__group">
-      <a href="{% url 'housing:receipt-post' %}" class="btn-action btn-action--primary">
-        <i class="fas fa-money-check-alt me-1"></i>{% translate "Post Receipt" %}
-      </a>
-    </div>
-    <div class="action-bar__group">
       <form method="post" action="{% url 'housing:reminder-schedule' %}" class="d-inline">
         {% csrf_token %}
         <button type="submit" class="btn-action btn-action--outline-primary">

@@ -1,10 +1,21 @@
 from django.db import models
+from django.contrib.contenttypes.fields import GenericRelation
 
 
 class Society(models.Model):
     name = models.CharField(max_length=200)
     registration_number = models.CharField(max_length=100, blank=True, null=True)
     address = models.TextField(blank=True)
+    structured_address = models.ForeignKey(
+        "societies.Address", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="registered_for_societies",
+    )
+    universal_documents = GenericRelation(
+        "societies.UniversalDocument", related_query_name="society_record"
+    )
+    bank_accounts = GenericRelation(
+        "societies.UniversalBankAccount", related_query_name="society_bank_account"
+    )
     created_by = models.ForeignKey(
         "users.User",
         on_delete=models.PROTECT,

@@ -53,7 +53,7 @@
 
         <div class="col-12 col-xl-8">
           <div class="p-4 p-xl-5">
-            <form method="post"
+            <form method="post" enctype="multipart/form-data"
                   novalidate
                   {% if unit_search_url %}data-unit-search-url="{{ unit_search_url }}"{% endif %}
                   {% if society_id %}data-society-id="{{ society_id }}"{% endif %}>
@@ -68,6 +68,19 @@
               {% endif %}
 
               {{ form.unit }}
+
+              <ul class="nav nav-tabs mb-3" role="tablist">
+                <li class="nav-item" role="presentation"><button class="nav-link active" id="member-details-tab" data-bs-toggle="tab" data-bs-target="#member-details-pane" type="button" role="tab">{% translate "Member Details" %}</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link {% if address_formset.errors or address_formset.non_form_errors %}text-danger{% endif %}" id="member-addresses-tab" data-bs-toggle="tab" data-bs-target="#member-addresses-pane" type="button" role="tab">{% translate "Addresses" %} ({{ address_formset.initial_form_count }})</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link {% if document_upload_form.errors %}text-danger{% endif %}" id="member-documents-tab" data-bs-toggle="tab" data-bs-target="#member-documents-pane" type="button" role="tab">{% translate "Documents" %} ({{ member_documents|length }})</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link {% if bank_account_formset.errors or bank_account_formset.non_form_errors %}text-danger{% endif %}" id="member-bank-accounts-tab" data-bs-toggle="tab" data-bs-target="#member-bank-accounts-pane" type="button" role="tab">{% translate "Bank Accounts" %} ({{ bank_account_formset.initial_form_count }})</button></li>
+                {% for label, formset, prefix in record_sections %}
+                  <li class="nav-item" role="presentation"><button class="nav-link member-record-tab {% if formset.errors or formset.non_form_errors %}text-danger{% endif %}" id="member-{{ prefix }}-tab" data-bs-toggle="tab" data-bs-target="#member-{{ prefix }}-pane" type="button" role="tab" {% if formset.errors or formset.non_form_errors %}data-invalid="true"{% endif %}>{{ label }}</button></li>
+                {% endfor %}
+              </ul>
+
+              <div class="tab-content">
+              <div class="tab-pane fade show active" id="member-details-pane" role="tabpanel" aria-labelledby="member-details-tab">
 
               <div class="row g-3">
                 <div class="col-12">
@@ -146,6 +159,106 @@
                   {% for error in form.end_date.errors %}<div class="form-error">{{ error }}</div>{% endfor %}
                 </div>
               </div>
+              </div>
+
+              <div class="tab-pane fade" id="member-addresses-pane" role="tabpanel" aria-labelledby="member-addresses-tab">
+                <p class="text-muted">{% translate "Manage the member's residential, correspondence, permanent, and other addresses here." %}</p>
+                {% if address_formset.non_form_errors %}<div class="alert alert-danger">{{ address_formset.non_form_errors }}</div>{% endif %}
+                {{ address_formset.management_form }}
+                <div id="member-address-list">
+                  {% for address_form in address_formset %}
+                    {% include "housing/partials/member_address_form.html" with address_form=address_form %}
+                  {% endfor %}
+                </div>
+                <template id="empty-member-address-form">{% include "housing/partials/member_address_form.html" with address_form=address_formset.empty_form %}</template>
+                <button class="btn btn-outline-primary" type="button" id="add-member-address">{% translate "Add another address" %}</button>
+              </div>
+
+              <div class="tab-pane fade" id="member-documents-pane" role="tabpanel" aria-labelledby="member-documents-tab">
+                <p class="text-muted">{% translate "Upload supporting documents for this member. Choose a label for this group of files." %}</p>
+                <div class="card mb-3"><div class="card-body">
+                <div class="mb-3" data-document-upload-form>
+                    <label class="form-label" for="{{ document_upload_form.document_type.id_for_label }}">{{ document_upload_form.document_type.label }}</label>
+                    {{ document_upload_form.document_type }}
+                    {% for error in document_upload_form.document_type.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    <div class="mt-2 {% if document_upload_form.document_type.value != '__custom__' and not document_upload_form.new_document_type.value %}d-none{% endif %}" data-custom-document-type>
+                      <label class="form-label" for="{{ document_upload_form.new_document_type.id_for_label }}">{{ document_upload_form.new_document_type.label }}</label>
+                      {{ document_upload_form.new_document_type }}
+                      {% for error in document_upload_form.new_document_type.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    </div>
+                    <div class="form-text">{% translate "Choose a predefined name, or select Add a new document name to add a society-specific option." %}</div>
+                  </div>
+                  <div class="mb-2">
+                    <label class="form-label" for="{{ document_upload_form.files.id_for_label }}">{{ document_upload_form.files.label }}</label>
+                    {{ document_upload_form.files }}
+                    {% for error in document_upload_form.files.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                    <div class="form-text">{% translate "Supported: PDF, images, ZIP, TXT, CSV, Office, JSON, and XML files. Select multiple files at once." %}</div>
+                  </div>
+                </div></div>
+                {% if member_documents %}
+                  <h3 class="h6">{% translate "Uploaded documents" %}</h3>
+                  <div class="list-group">
+                    {% for document in member_documents %}
+                      <div class="list-group-item d-flex justify-content-between align-items-center gap-3">
+                        <div class="min-w-0"><div class="fw-semibold">{{ document.document_name }}</div><small class="text-muted">{{ document.original_filename }} · {{ document.file_size|filesizeformat }} · {{ document.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</small></div>
+                        <a class="btn btn-sm btn-outline-primary flex-shrink-0" href="{% url 'societies:document-download' document.pk %}">{% translate "Download" %}</a>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <p class="text-muted">{% translate "No documents uploaded yet." %}</p>
+                {% endif %}
+              </div>
+              <div class="tab-pane fade" id="member-bank-accounts-pane" role="tabpanel" aria-labelledby="member-bank-accounts-tab">
+                <p class="text-muted">{% translate "Store one or more bank accounts for this member. Account numbers are masked on summaries." %}</p>
+                {% if bank_account_formset.non_form_errors %}<div class="alert alert-danger">{{ bank_account_formset.non_form_errors }}</div>{% endif %}
+                {{ bank_account_formset.management_form }}
+                <div id="member-bank-account-list">
+                  {% for bank_form in bank_account_formset %}
+                    {% include "housing/partials/universal_bank_account_form.html" with bank_form=bank_form %}
+                  {% endfor %}
+                </div>
+                <template id="empty-member-bank-account-form">{% include "housing/partials/universal_bank_account_form.html" with bank_form=bank_account_formset.empty_form %}</template>
+                <button class="btn btn-outline-primary" type="button" id="add-member-bank-account">{% translate "Add bank account" %}</button>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                  <button class="btn btn-primary" type="submit" name="bank_action" value="save">{% translate "Save" %}</button>
+                  <button class="btn btn-outline-primary" type="submit" name="bank_action" value="save_add_another">{% translate "Save & Add Another" %}</button>
+                </div>
+              </div>
+              {% for label, formset, prefix in record_sections %}
+              <div class="tab-pane fade" id="member-{{ prefix }}-pane" role="tabpanel" aria-labelledby="member-{{ prefix }}-tab">
+                <p class="text-muted">{% translate "Records are linked to this member and their society." %}</p>
+                  <section class="border rounded p-3 mb-3" data-record-formset>
+                    <h3 class="h6">{{ label }}</h3>
+                    {% if formset.non_form_errors %}<div class="alert alert-danger">{{ formset.non_form_errors }}</div>{% endif %}
+                    {{ formset.management_form }}
+                    <div id="{{ prefix }}-list">
+                      {% for record_form in formset %}
+                        <div class="border-top pt-3 mt-3">
+                          {{ record_form.id }}
+                          <div class="row g-3">
+                            {% for field in record_form.visible_fields %}
+                              <div class="col-12 col-md-6">
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                              </div>
+                            {% endfor %}
+                          </div>
+                          {% for error in record_form.non_field_errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                        </div>
+                      {% endfor %}
+                    </div>
+                    <template id="{{ prefix }}-empty-template">
+                      <div class="border-top pt-3 mt-3">{{ formset.empty_form.id }}<div class="row g-3">
+                        {% for field in formset.empty_form.visible_fields %}<div class="col-12 col-md-6"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+                      </div></div>
+                    </template>
+                    {% if prefix != 'registration_details' %}<button class="btn btn-sm btn-outline-primary mt-3" type="button" data-add-record data-prefix="{{ prefix }}">{% translate "Add another" %}</button>{% endif %}
+                  </section>
+              </div>
+              {% endfor %}
+              </div>
 
               <div class="form-actions form-actions-inline mt-4">
                 <a href="{% if cancel_url %}{{ cancel_url }}{% else %}{% url 'housing:dashboard' %}{% endif %}"
@@ -172,6 +285,72 @@
       font-weight: 700;
     }
   </style>
+  <script>
+    (function() {
+      const list = document.getElementById("member-address-list");
+      const add = document.getElementById("add-member-address");
+      const total = document.getElementById("id_addresses-TOTAL_FORMS");
+      const template = document.getElementById("empty-member-address-form");
+      if (list && add && total && template) {
+        add.addEventListener("click", function() {
+          const index = Number(total.value);
+          const html = template.innerHTML.replaceAll("__prefix__", index);
+          list.insertAdjacentHTML("beforeend", html);
+          total.value = index + 1;
+          list.lastElementChild.querySelector("[data-address-number]").textContent = index + 1;
+        });
+        list.querySelectorAll(".member-address-entry").forEach((entry, index) => {
+          entry.querySelector("[data-address-number]").textContent = index + 1;
+        });
+      }
+      const bankList = document.getElementById("member-bank-account-list");
+      const addBank = document.getElementById("add-member-bank-account");
+      const bankTotal = document.getElementById("id_bank_accounts-TOTAL_FORMS");
+      const bankTemplate = document.getElementById("empty-member-bank-account-form");
+      if (bankList && addBank && bankTotal && bankTemplate) {
+        addBank.addEventListener("click", function() {
+          const index = Number(bankTotal.value);
+          const html = bankTemplate.innerHTML.replaceAll("__prefix__", index);
+          bankList.insertAdjacentHTML("beforeend", html);
+          bankTotal.value = index + 1;
+          bankList.lastElementChild.querySelector("[data-bank-account-number]").textContent = index + 1;
+        });
+        bankList.querySelectorAll(".universal-bank-account-entry").forEach((entry, index) => {
+          entry.querySelector("[data-bank-account-number]").textContent = index + 1;
+        });
+      }
+      document.querySelectorAll("[data-add-record]").forEach(function(button) {
+        button.addEventListener("click", function() {
+          const prefix = button.dataset.prefix;
+          const total = document.getElementById("id_" + prefix + "-TOTAL_FORMS");
+          const list = document.getElementById(prefix + "-list");
+          const template = document.getElementById(prefix + "-empty-template");
+          if (!total || !list || !template) return;
+          const index = Number(total.value);
+          list.insertAdjacentHTML("beforeend", template.innerHTML.replaceAll("__prefix__", index));
+          total.value = index + 1;
+        });
+      });
+      {% if address_formset.errors or address_formset.non_form_errors %}
+      const addressTab = document.getElementById("member-addresses-tab");
+      if (addressTab && window.bootstrap) bootstrap.Tab.getOrCreateInstance(addressTab).show();
+      {% endif %}
+      {% if document_upload_form.errors %}
+      const documentsTab = document.getElementById("member-documents-tab");
+      if (documentsTab && window.bootstrap) bootstrap.Tab.getOrCreateInstance(documentsTab).show();
+      {% endif %}
+      {% if bank_account_formset.errors or bank_account_formset.non_form_errors %}
+      const bankTab = document.getElementById("member-bank-accounts-tab");
+      if (bankTab && window.bootstrap) bootstrap.Tab.getOrCreateInstance(bankTab).show();
+      {% endif %}
+      const invalidRecordTab = document.querySelector(".member-record-tab[data-invalid='true']");
+      if (invalidRecordTab && window.bootstrap) bootstrap.Tab.getOrCreateInstance(invalidRecordTab).show();
+      if (window.location.hash === "#member-bank-accounts-tab") {
+        const bankTabFromHash = document.getElementById("member-bank-accounts-tab");
+        if (bankTabFromHash && window.bootstrap) bootstrap.Tab.getOrCreateInstance(bankTabFromHash).show();
+      }
+    })();
+  </script>
   <script>
     (function() {
       const roleField = document.getElementById("{{ form.role.id_for_label }}");

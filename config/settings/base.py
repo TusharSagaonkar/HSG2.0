@@ -162,6 +162,7 @@ LOCAL_APPS = [
     "parking",
     "administration",
     "gateops",
+    "vendors",
 ]
 # https://docs.djangoproject.com/en/dev/ref/settings/#installed-apps
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -277,6 +278,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "housing_accounting.users.context_processors.allauth_settings",
                 "housing_accounting.users.context_processors.global_selection",
+                "housing_accounting.users.context_processors.society_portal_shell",
             ],
         },
     },

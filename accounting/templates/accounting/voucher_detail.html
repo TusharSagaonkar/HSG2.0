@@ -14,11 +14,6 @@
 {% endblock dashboard_subtitle %}
 
 {% block content %}
-  <div class="page-actions">
-    <a href="{% url 'accounting:voucher-list' %}" class="btn btn-outline-secondary">
-      <i class="fas fa-arrow-left me-1"></i>{% translate "Back to Vouchers" %}
-    </a>
-  </div>
   <div class="quick-card">
     {% include "accounting/partials/voucher_detail_body.html" %}
   </div>

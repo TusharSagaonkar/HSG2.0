@@ -45,7 +45,7 @@
       <link href="{% static 'css/design-tokens.css' %}" rel="stylesheet" />
       <link href="{% static 'css/components.css' %}?v=20261020-1" rel="stylesheet" />
       <link href="{% static 'css/accessibility.css' %}" rel="stylesheet" />
-      <link href="{% static 'css/project.css' %}?v=20261018-1" rel="stylesheet" />
+      <link href="{% static 'css/project.css' %}?v=20261029-3" rel="stylesheet" />
     {% endblock css %}
 
     <!-- Load sidebar state early to prevent flickering -->
@@ -69,6 +69,7 @@
       <script defer src="{% static 'js/toast.js' %}"></script>
       <script defer src="{% static 'js/components.js' %}"></script>
       <script defer src="{% static 'js/project.js' %}?v=20261018-3"></script>
+      <script defer src="{% static 'js/portal_navigation.js' %}?v=20261029-3"></script>
       <script defer src="{% static 'js/shortcut_engine.js' %}"></script>
     {% endblock javascript %}
   </head>
@@ -135,6 +136,13 @@
                     <a href="{% url 'housing:member-list' %}" aria-label="Members" data-full-navigation>
                       <i class="fas fa-users"></i>
                       <p>{% translate "Members" %}</p>
+                    </a>
+                  </li>
+
+                  <li class="nav-item {% if current_namespace == 'vendors' %}active{% endif %}">
+                    <a href="{% url 'vendors:list' %}" aria-label="Vendors" data-full-navigation>
+                      <i class="fas fa-truck"></i>
+                      <p>{% translate "Vendors" %}</p>
                     </a>
                   </li>
 
@@ -264,7 +272,6 @@
                 <div class="dashboard-heading">
                   <h3 class="fw-bold mb-0">{% block dashboard_title %}{% translate "Dashboard" %}{% endblock dashboard_title %}</h3>
                 </div>
-
                 <ul class="navbar-nav topbar-nav ms-md-auto align-items-center">
                   {% if request.user.is_authenticated %}
                     <li class="nav-item">
@@ -340,6 +347,8 @@
             </nav>
           </div>
 
+          {% include "components/portal_subnav.html" %}
+
           <div class="container" id="main-content" tabindex="-1">
             <div id="workspace-loading" class="workspace-loading htmx-indicator" role="status" aria-live="polite">
               <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>{% translate "Loading..." %}
@@ -357,6 +366,8 @@
                 {% endfor %}
               {% endif %}
 
+              <div class="portal-columns">
+              <div id="portal-content" class="portal-content">
               <div id="workspace" class="workspace" tabindex="-1">
                 <p class="page-subtitle">{% block dashboard_subtitle %}{% translate "Manage housing accounting tasks quickly from one place." %}{% endblock dashboard_subtitle %}</p>
                 {% block main %}
@@ -390,6 +401,9 @@
                     {% endblock content %}
 {% endblock main %}
                 </div>
+              </div>
+              {% include "components/portal_side_panel.html" %}
+              </div>
             </div>
     {% endblock body %}
 
@@ -480,5 +494,9 @@
         </div>
       </div>
     </div>
+    <script src="{% static 'js/pincode_lookup.js' %}?v=2" defer></script>
+    <script src="{% static 'js/document_type_picker.js' %}?v=1" defer></script>
+    <script src="{% static 'js/ifsc_lookup.js' %}?v=1" defer></script>
+    <script src="{% static 'js/bank_account_delete.js' %}?v=1" defer></script>
   </body>
 </html>

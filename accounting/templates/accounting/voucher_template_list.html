@@ -14,15 +14,6 @@
 {% endblock dashboard_subtitle %}
 
 {% block content %}
-  <div class="action-bar action-bar--responsive">
-    <a href="{% url 'accounting:voucher-entry' %}{% if selected_society %}?society={{ selected_society.id }}{% endif %}" class="btn-action btn-action--secondary">
-      <i class="fas fa-arrow-left me-1"></i>{% translate "Back to Voucher Entry" %}
-    </a>
-    <a href="{% url 'accounting:voucher-template-add' %}{% if selected_society %}?society={{ selected_society.id }}{% endif %}" class="btn-action btn-action--primary">
-      <i class="fas fa-plus-circle me-1"></i>{% translate "Add Template" %}
-    </a>
-  </div>
-
   {% if selected_society %}
     <div class="content-card shadow-sm mb-3">
       <div class="content-card__body py-3 px-3">

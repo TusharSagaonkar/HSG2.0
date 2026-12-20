@@ -74,6 +74,9 @@
                   {% else %}
                     <span class="text-muted">No address provided</span>
                   {% endif %}
+                  {% if society.structured_address %}
+                    <div>{{ society.structured_address.unit_number }} {{ society.structured_address.building_name }} {{ society.structured_address.street_area }}{% if society.structured_address.landmark %}, {{ society.structured_address.landmark }}{% endif %}<br>{{ society.structured_address.post_office }} {{ society.structured_address.city }} {{ society.structured_address.district }} {{ society.structured_address.state }} {{ society.structured_address.postal_code }} {{ society.structured_address.country }}</div>
+                  {% endif %}
                 </div>
               </div>
             </div>

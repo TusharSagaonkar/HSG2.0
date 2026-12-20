@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 from django.core.exceptions import ValidationError
 
 from members.models.model_Nominee import Nominee
+from societies.models import Address
 
 
 class NomineeForm(forms.ModelForm):
@@ -88,3 +89,40 @@ class NomineeForm(forms.ModelForm):
             self.instance.member = self.member
         
         return super().save(commit)
+
+
+class AddressFieldsMixin:
+    """Shared address inputs used by society and member forms."""
+
+    unit_number = forms.CharField(max_length=100, required=False, label=_("House / Flat / Unit No."))
+    building_name = forms.CharField(max_length=200, required=False, label=_("Building / Society Name"))
+    street_area = forms.CharField(max_length=255, required=False, label=_("Street / Road / Area"))
+    landmark = forms.CharField(max_length=255, required=False)
+    postal_code = forms.CharField(max_length=20, required=False, label=_("PIN / Postal Code"))
+    post_office = forms.CharField(max_length=150, required=False)
+    city = forms.CharField(max_length=150, required=False)
+    district = forms.CharField(max_length=150, required=False)
+    state = forms.CharField(max_length=150, required=False)
+    country = forms.CharField(max_length=100, required=False, initial="India")
+    address_type = forms.ChoiceField(choices=Address.AddressType.choices, required=False, initial=Address.AddressType.RESIDENTIAL)
+
+    address_fields = ("unit_number", "building_name", "street_area", "landmark", "postal_code", "post_office", "city", "district", "state", "country")
+
+    def _init_address_fields(self, address):
+        if not address:
+            return
+        for field in self.address_fields:
+            self.fields[field].initial = getattr(address, field, "")
+
+    def _save_address(self, society, address_id, address_type):
+        values = {field: self.cleaned_data.get(field, "") for field in self.address_fields}
+        if not any(value for field, value in values.items() if field != "country"):
+            return None
+        if address_id:
+            address = Address.objects.get(pk=address_id, society=society)
+            for field, value in values.items():
+                setattr(address, field, value)
+            address.address_type = address_type
+            address.save()
+            return address
+        return Address.objects.create(society=society, address_type=address_type, **values)

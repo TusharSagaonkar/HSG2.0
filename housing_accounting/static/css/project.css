@@ -870,6 +870,109 @@
   height: 100%;
 }
 
+/* Society administration page */
+.society-admin-actions {
+  padding: 0.75rem;
+  border: 1px solid var(--color-border-default, #e5e7eb);
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-bg-primary, #fff);
+}
+
+.society-admin-actions .btn {
+  min-height: 40px;
+}
+
+.society-admin-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-bottom: 1px solid var(--color-border-default, #e5e7eb);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.society-admin-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.society-admin-tabs .nav-item {
+  flex: 0 0 auto;
+}
+
+.society-admin-tabs .nav-link {
+  align-items: center;
+  display: inline-flex;
+  min-height: 44px;
+  white-space: nowrap;
+  color: var(--color-text-secondary, #4b5563);
+}
+
+.society-admin-tabs .nav-link.active {
+  color: var(--color-primary, #177dff);
+  border-bottom: 2px solid var(--color-primary, #177dff);
+  font-weight: 600;
+}
+
+.society-admin-tabs .nav-link:focus-visible {
+  outline: 2px solid var(--color-border-focus, #177dff);
+  outline-offset: -3px;
+}
+
+.society-admin-metric {
+  position: relative;
+  min-height: 118px;
+  overflow: hidden;
+  padding: 1rem 3.25rem 1rem 1rem;
+  border: 1px solid var(--color-border-default, #e5e7eb);
+  border-radius: var(--radius-md, 10px);
+  background: var(--color-bg-primary, #fff);
+  box-shadow: var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.04));
+}
+
+.society-admin-metric .small {
+  font-weight: 600;
+}
+
+.society-admin-metric h2 {
+  color: var(--color-text-primary, #111827);
+  font-variant-numeric: tabular-nums;
+}
+
+.society-admin-metric-icon {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: grid;
+  width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  border-radius: 0.7rem;
+  background: var(--color-primary-subtle, #f0f7ff);
+  color: var(--color-primary, #177dff);
+}
+
+.society-admin-metric--active .society-admin-metric-icon {
+  background: var(--color-success-subtle, #f0fdf4);
+  color: var(--color-success, #1f9d46);
+}
+
+.society-admin-metric--pending .society-admin-metric-icon {
+  background: var(--color-warning-subtle, #fffbeb);
+  color: #a16207;
+}
+
+@media (max-width: 575.98px) {
+  .society-admin-actions {
+    padding: 0.5rem;
+  }
+
+  .society-admin-actions .btn {
+    flex: 1 1 auto;
+  }
+}
+
 /* Society admin — role hierarchy cards */
 .role-info-card {
   background: #fff;
@@ -1178,6 +1281,69 @@ body.ka-body {
 
 .main-panel {
   background: transparent;
+}
+
+/* Shared Society Accounts navigation and context panel */
+.portal-subnav {
+  position: sticky;
+  top: var(--portal-header-height, 70px);
+  z-index: 1020;
+  margin-top: var(--portal-header-height, 70px);
+  width: 100%;
+  background: var(--color-bg-primary, #fff);
+  border-bottom: 1px solid var(--color-border-default, #e5e7eb);
+}
+.portal-subnav + .container { margin-top: 0 !important; }
+.portal-subnav__inner {
+  display: flex;
+  gap: .25rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 1rem;
+  white-space: nowrap;
+}
+.portal-subnav__inner::-webkit-scrollbar { display: none; }
+.portal-subnav__tab {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 .9rem;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-secondary, #667085);
+  text-decoration: none;
+  font-weight: 600;
+  flex: 0 0 auto;
+}
+.portal-subnav__tab:hover, .portal-subnav__tab:focus-visible { color: var(--color-primary); }
+.portal-subnav__tab:focus-visible { outline: 2px solid var(--color-border-focus); outline-offset: -3px; }
+.portal-subnav__tab.is-active { color: var(--color-primary); border-bottom-color: var(--color-primary); }
+.portal-columns { display: grid; grid-template-columns: minmax(0, 1fr) 264px; align-items: start; gap: 1rem; }
+.portal-content { min-width: 0; }
+.portal-side-panel { position: sticky; top: calc(var(--portal-header-height, 70px) + 50px); width: 264px; display: grid; gap: .75rem; padding-top: .5rem; }
+.portal-card { background: var(--color-bg-primary, #fff); border: 1px solid var(--color-border-default, #e5e7eb); border-radius: var(--radius-md, 10px); padding: .8rem; }
+.portal-card__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: .45rem; }
+.portal-card__header h2 { margin: 0; font-size: .85rem; font-weight: 700; color: var(--color-text-primary); }
+.portal-rows { margin: 0; }
+.portal-row { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; padding: .32rem 0; border-top: 1px solid var(--color-border-subtle, #eef0f3); font-size: .76rem; }
+.portal-row dt { color: var(--color-text-secondary); font-weight: 400; }
+.portal-row dd { margin: 0; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--color-text-primary); }
+.portal-row dd.is-pending { color: #b7791f; }
+.portal-row dd.is-overdue { color: var(--color-danger, #b42318); }
+.portal-row dd.is-cleared { color: var(--color-success, #1f9d46); }
+.portal-empty { padding: .35rem 0; color: var(--color-text-muted); font-size: .75rem; }
+.portal-wing { padding: .3rem 0; }
+.portal-wing__meta { display: flex; justify-content: space-between; font-size: .74rem; }
+.portal-wing__track { height: 5px; margin: .22rem 0; border-radius: 99px; background: var(--color-bg-tertiary, #f3f4f6); overflow: hidden; }
+.portal-wing__track span { display: block; height: 100%; border-radius: inherit; background: var(--color-success, #1f9d46); }
+.portal-wing small { display: block; color: var(--color-text-muted); font-size: .66rem; }
+.portal-note { margin: 0; padding: .55rem .7rem; border: 1px dashed var(--color-border-default); border-radius: var(--radius-sm); color: var(--color-text-muted); font-size: .68rem; }
+@media (max-width: 1179px) {
+  .portal-columns { grid-template-columns: minmax(0, 1fr); }
+  .portal-side-panel { position: static; width: auto; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); padding-top: 0; }
+  .portal-note { grid-column: 1 / -1; }
+}
+@media (prefers-color-scheme: dark) {
+  .portal-subnav, .portal-card { background: var(--color-bg-primary, #1f2937); }
 }
 
 .content-card__body .list-group-item {

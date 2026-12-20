@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3">Vendor master</h1><a class="btn btn-primary" href="{% url 'vendors:add' %}">Add vendor</a></div>
+  <form method="get" class="mb-3"><div class="input-group"><input class="form-control" name="q" value="{{ query }}" placeholder="Search vendor or GSTIN"><button class="btn btn-outline-secondary">Search</button></div></form>
+  <div class="table-responsive"><table class="table table-striped"><thead><tr><th>Vendor</th><th>GSTIN</th><th>GST status</th><th>Contact</th><th></th></tr></thead><tbody>
+  {% for vendor in vendors %}<tr><td>{{ vendor.name }}</td><td>{{ vendor.gstin|default:"—" }}</td><td>{{ vendor.gst_status|default:"—" }}</td><td>{{ vendor.phone|default:vendor.email|default:"—" }}</td><td><a href="{% url 'vendors:edit' vendor.pk %}">Edit</a></td></tr>{% empty %}<tr><td colspan="5" class="text-muted">No vendors added yet.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+{% endblock %}

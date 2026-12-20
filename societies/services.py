@@ -148,6 +148,23 @@ def end_impersonation(*, session):
     session.end()
 
 
+def save_universal_bank_account_formset(formset, target, user):
+    """Persist a bank account formset for any society-owned model record."""
+    if not formset.is_bound:
+        return
+    society = getattr(target, "society", None)
+    if society is None and target._meta.label_lower == "housing.society":
+        society = target
+    saved = formset.save(commit=False)
+    for account in saved:
+        account.society = society
+        account.content_object = target
+        if not account.pk:
+            account.uploaded_by = user
+        account.full_clean()
+        account.save()
+
+
 def get_active_impersonation(user):
     """Get the active impersonation session for a user, if any."""
     from django.utils import timezone

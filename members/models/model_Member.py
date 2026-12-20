@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
@@ -34,6 +35,19 @@ class Member(models.Model):
     full_name = models.CharField(max_length=255)
     email = models.EmailField(blank=True)
     phone = models.CharField(max_length=30, blank=True)
+    address = models.ForeignKey(
+        "societies.Address", on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="members",
+    )
+    addresses = models.ManyToManyField(
+        "societies.Address", blank=True, related_name="addressed_members"
+    )
+    universal_documents = GenericRelation(
+        "societies.UniversalDocument", related_query_name="member"
+    )
+    bank_accounts = GenericRelation(
+        "societies.UniversalBankAccount", related_query_name="member_bank_account"
+    )
     role = models.CharField(max_length=20, choices=MemberRole.choices)
     status = models.CharField(max_length=20, choices=MemberStatus.choices, default=MemberStatus.ACTIVE)
     receivable_account = models.ForeignKey(

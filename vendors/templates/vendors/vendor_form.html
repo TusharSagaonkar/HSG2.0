@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container py-4"><h1 class="h3 mb-3">{% if vendor %}Edit vendor{% else %}Add vendor{% endif %}</h1>
+<form method="post" novalidate>{% csrf_token %}{{ form.non_field_errors }}
+<section class="card mb-4"><div class="card-body"><h2 class="h5">Vendor GST verification</h2><p class="text-muted">Enter a GSTIN, solve the CAPTCHA, then review the fetched details before saving.</p>
+<div class="row g-3 align-items-end"><div class="col-md-4"><label class="form-label" for="id_gstin">GSTIN</label>{{ form.gstin }}</div>
+<div class="col-md-3"><button type="button" class="btn btn-outline-primary" id="gst-captcha-refresh">Fetch CAPTCHA</button></div>
+<div class="col-md-3"><label class="form-label" for="gst-captcha-answer">Enter CAPTCHA</label><input id="gst-captcha-answer" class="form-control" autocomplete="off"></div>
+<div class="col-md-2"><button type="button" class="btn btn-primary" id="gst-verify-button">Verify GSTIN</button></div></div>
+<div class="mt-3"><img id="gst-captcha-image" alt="CAPTCHA from GST portal" style="display:none;max-width:320px"><div id="gst-verify-message" class="small mt-2" aria-live="polite"></div></div></div></section>
+<div class="row g-3">{% for field in form %}{% if field.name != 'gstin' %}<div class="col-md-{% if field.name == 'principal_place' or field.name == 'nature_of_business' or field.name == 'notes' %}12{% else %}6{% endif %}">{% if field.field.widget.input_type == 'checkbox' %}<div class="form-check">{{ field }}<label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>{% else %}<label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}{% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}</div>{% endif %}{% endfor %}</div>
+<div class="d-flex gap-2 mt-4"><button class="btn btn-primary">Save vendor</button><a class="btn btn-outline-secondary" href="{% url 'vendors:list' %}">Cancel</a></div></form></div>
+<script>
+(() => {
+  const csrf = document.querySelector('[name=csrfmiddlewaretoken]').value;
+  const message = document.getElementById('gst-verify-message');
+  async function post(url, body) {
+    const response = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf}, body: JSON.stringify(body || {})});
+    const data = await response.json(); if (!response.ok) throw new Error(data.error || 'GST verification failed.'); return data;
+  }
+  document.getElementById('gst-captcha-refresh').addEventListener('click', async () => {
+    message.textContent = 'Fetching CAPTCHA…';
+    try { const data = await post('{% url "vendors:gst-captcha" %}'); const img = document.getElementById('gst-captcha-image'); img.src = data.image; img.style.display = 'block'; message.textContent = 'Enter the CAPTCHA shown above.'; }
+    catch (error) { message.textContent = error.message; }
+  });
+  document.getElementById('gst-verify-button').addEventListener('click', async () => {
+    message.textContent = 'Verifying…';
+    try {
+      const data = await post('{% url "vendors:gst-verify" %}', {gstin: document.getElementById('id_gstin').value, captcha: document.getElementById('gst-captcha-answer').value});
+      const d = data.details;
+      const set = (name, value) => { const field = document.getElementById('id_' + name); if (field && value) field.value = value; };
+      const date = value => { if (!value) return ''; const p = value.split('/'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : value; };
+      set('gstin', d.gstin); set('legal_name', d.legal_name); set('trade_name', d.trade_name); set('name', d.trade_name || d.legal_name); set('registration_date', date(d.registration_date)); set('constitution', d.constitution); set('gst_status', d.gst_status); set('principal_place', d.principal_place); set('state_jurisdiction', d.state_jurisdiction); set('central_jurisdiction', d.central_jurisdiction); set('nature_of_business', d.nature_of_business); set('cancellation_date', date(d.cancellation_date));
+      message.textContent = 'Details populated. Review them, then click Save vendor.';
+    } catch (error) { message.textContent = error.message; }
+  });
+})();
+</script>
+{% endblock %}

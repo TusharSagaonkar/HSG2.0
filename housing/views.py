@@ -30,6 +30,7 @@ from django.shortcuts import redirect
 from django.shortcuts import get_object_or_404
 from django.shortcuts import render
 from django.utils import timezone
+from django.http import FileResponse
 from django.http import JsonResponse
 from django.http import Http404
 
@@ -43,7 +44,14 @@ from housing.forms import BulkUnitCreateForm
 from housing.forms import UnitForm
 from housing.forms import UnitOccupancyForm
 from housing.forms import UnitOwnershipForm
-from housing.forms import MemberForm
+from housing.forms import MemberAddressFormSet, MemberForm
+from societies.forms import DocumentUploadForm
+from societies.forms import UniversalBankAccountFormSet
+from societies.forms import MemberRegistrationDetailsFormSet, MemberBankLoanLienFormSet, MemberElectricityAccountFormSet, MemberCookingGasAccountFormSet
+from societies.document_service import save_uploaded_documents
+from societies.services import save_universal_bank_account_formset
+from societies.models import UniversalBankAccount
+from societies.models import SocietyRegistrationDetails, SocietyBankLoanLien, SocietyElectricityAccount, SocietyCookingGasAccount
 from housing.forms import ChargeTemplateForm
 from housing.forms import BillingGenerationForm
 from housing.forms import ReceiptPostingForm
@@ -51,6 +59,7 @@ from housing.forms import VoucherTemplateForm
 from housing.forms import VoucherTemplateRowFormSet
 from housing.services import sync_member_unit_lifecycle
 from societies.models import Society
+from societies.models import Address
 from societies.models import SocietyConfig
 from societies.models import Membership
 from onboarding.models import OnboardingWizard
@@ -1056,7 +1065,165 @@ class MemberListView(LoginRequiredMixin, ListView):
 member_list_view = MemberListView.as_view()
 
 
-class MemberCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class MemberAddressesFormsetMixin:
+    address_formset_prefix = "addresses"
+    bank_formset_prefix = "bank_accounts"
+    member_record_formsets = (
+        ("registration_formset", "registration_details", MemberRegistrationDetailsFormSet, SocietyRegistrationDetails, "registration_details"),
+        ("loan_lien_formset", "member_loans_liens", MemberBankLoanLienFormSet, SocietyBankLoanLien, "bank_loans_and_liens"),
+        ("electricity_formset", "member_electricity", MemberElectricityAccountFormSet, SocietyElectricityAccount, "electricity_accounts"),
+        ("gas_formset", "member_gas", MemberCookingGasAccountFormSet, SocietyCookingGasAccount, "cooking_gas_accounts"),
+    )
+
+    def get_member_record_formset(self, context_name, prefix, formset_class, model, relation):
+        cache_name = f"_{context_name}"
+        if not hasattr(self, cache_name):
+            member = getattr(self, "object", None)
+            queryset = getattr(member, relation).filter(member=member) if member and member.pk else model.objects.none()
+            is_submitted = self.request.method == "POST" and f"{prefix}-TOTAL_FORMS" in self.request.POST
+            setattr(self, cache_name, formset_class(
+                data=self.request.POST if is_submitted else None,
+                queryset=queryset.order_by("id"), prefix=prefix,
+            ))
+        return getattr(self, cache_name)
+
+    def get_member_record_formsets(self):
+        return {
+            name: self.get_member_record_formset(name, prefix, formset_class, model, relation)
+            for name, prefix, formset_class, model, relation in self.member_record_formsets
+        }
+
+    def get_document_upload_form(self):
+        if not hasattr(self, "_document_upload_form"):
+            member = getattr(self, "object", None)
+            society = member.society if member and member.pk else None
+            if society is None:
+                society_id = (
+                    self.request.POST.get("society")
+                    or self.request.GET.get("society")
+                )
+                if not society_id:
+                    selected_society, _ = get_selected_scope(self.request)
+                    society_id = selected_society.pk if selected_society else None
+                society = Society.objects.filter(pk=society_id).first() if society_id else None
+            self._document_upload_form = DocumentUploadForm(
+                data=self.request.POST if self.request.method == "POST" else None,
+                files=self.request.FILES if self.request.method == "POST" else None,
+                prefix="documents",
+                society=society,
+                form_key="MEMBER",
+            )
+        return self._document_upload_form
+
+    def get_address_formset(self):
+        if hasattr(self, "_address_formset"):
+            return self._address_formset
+        member = getattr(self, "object", None)
+        queryset = (
+            member.addresses.filter(society=member.society).order_by("id")
+            if member and member.pk else Address.objects.none()
+        )
+        self._address_formset = MemberAddressFormSet(
+            data=(
+                self.request.POST
+                if self.request.method == "POST" and f"{self.address_formset_prefix}-TOTAL_FORMS" in self.request.POST
+                else None
+            ),
+            queryset=queryset,
+            prefix=self.address_formset_prefix,
+        )
+        return self._address_formset
+
+    def get_bank_account_formset(self):
+        if hasattr(self, "_bank_account_formset"):
+            return self._bank_account_formset
+        member = getattr(self, "object", None)
+        queryset = (
+            member.bank_accounts.all().order_by("-is_primary", "bank_name", "id")
+            if member and member.pk else UniversalBankAccount.objects.none()
+        )
+        self._bank_account_formset = UniversalBankAccountFormSet(
+            data=(
+                self.request.POST
+                if self.request.method == "POST" and f"{self.bank_formset_prefix}-TOTAL_FORMS" in self.request.POST
+                else None
+            ),
+            queryset=queryset,
+            prefix=self.bank_formset_prefix,
+        )
+        return self._bank_account_formset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["address_formset"] = self.get_address_formset()
+        context["bank_account_formset"] = self.get_bank_account_formset()
+        context["document_upload_form"] = self.get_document_upload_form()
+        context.update(self.get_member_record_formsets())
+        context["record_sections"] = [
+            (_("Registration details"), context["registration_formset"], "registration_details"),
+            (_("Bank loan and lien details"), context["loan_lien_formset"], "member_loans_liens"),
+            (_("Electricity details"), context["electricity_formset"], "member_electricity"),
+            (_("Cooking gas details"), context["gas_formset"], "member_gas"),
+        ]
+        member = getattr(self, "object", None)
+        context["member_documents"] = (
+            member.universal_documents.all() if member and member.pk else []
+        )
+        return context
+
+    def save_member_documents(self, upload_form, member):
+        save_uploaded_documents(
+            upload_form, member, self.request.user, society=member.society
+        )
+
+    def save_member_addresses(self, formset, member):
+        if not formset.is_bound:
+            return
+        selected_ids = []
+        saved_instances = formset.save(commit=False)
+        for deleted in formset.deleted_objects:
+            if member.address_id == deleted.pk:
+                member.address = None
+                member.save(update_fields=["address"])
+            used_elsewhere = (
+                deleted.addressed_members.exclude(pk=member.pk).exists()
+                or deleted.registered_for_societies.exists()
+            )
+            if used_elsewhere:
+                member.addresses.remove(deleted)
+            else:
+                deleted.delete()
+
+        for address in saved_instances:
+            address.society = member.society
+            address.save()
+            selected_ids.append(address.pk)
+
+        for form in formset.forms:
+            if form.cleaned_data and not form.cleaned_data.get("DELETE") and form.instance.pk:
+                selected_ids.append(form.instance.pk)
+        member.addresses.set(
+            Address.objects.filter(pk__in=set(selected_ids), society=member.society)
+        )
+        if member.address_id not in selected_ids:
+            member.address = member.addresses.order_by("id").first()
+            member.save(update_fields=["address"])
+
+    def save_member_bank_accounts(self, formset, member):
+        save_universal_bank_account_formset(formset, member, self.request.user)
+
+    def save_member_record_formsets(self, member):
+        for formset in self.get_member_record_formsets().values():
+            if not formset.is_bound:
+                continue
+            for record in formset.save(commit=False):
+                record.society = member.society
+                record.member = member
+                record.full_clean()
+                record.save()
+
+
+class MemberCreateView(MemberAddressesFormsetMixin, LoginRequiredMixin, SuccessMessageMixin, CreateView):
     model = Member
     form_class = MemberForm
     template_name = "housing/member_form.html"
@@ -1097,9 +1264,30 @@ class MemberCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
         return kwargs
 
     def form_valid(self, form):
+        address_formset = self.get_address_formset()
+        if address_formset.is_bound and not address_formset.is_valid():
+            return self.form_invalid(form)
+        bank_formset = self.get_bank_account_formset()
+        if bank_formset.is_bound and not bank_formset.is_valid():
+            return self.form_invalid(form)
+        record_formsets = self.get_member_record_formsets()
+        record_forms_valid = [fs.is_valid() for fs in record_formsets.values() if fs.is_bound]
+        if not all(record_forms_valid):
+            return self.form_invalid(form)
+        document_form = self.get_document_upload_form()
+        if not document_form.is_valid():
+            return self.form_invalid(form)
         with transaction.atomic():
             response = super().form_valid(form)
+            self.save_member_addresses(address_formset, self.object)
+            self.save_member_bank_accounts(bank_formset, self.object)
+            self.save_member_record_formsets(self.object)
+            self.save_member_documents(document_form, self.object)
             sync_member_unit_lifecycle(self.object)
+        if self.request.POST.get("bank_action") == "save_add_another":
+            return redirect(
+                f"{reverse('housing:member-edit', kwargs={'pk': self.object.pk})}#member-bank-accounts-tab"
+            )
         return response
 
     def get_context_data(self, **kwargs):
@@ -1124,7 +1312,7 @@ class MemberCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
 member_create_view = MemberCreateView.as_view()
 
 
-class MemberUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
+class MemberUpdateView(MemberAddressesFormsetMixin, LoginRequiredMixin, SuccessMessageMixin, UpdateView):
     model = Member
     form_class = MemberForm
     template_name = "housing/member_form.html"
@@ -1145,6 +1333,32 @@ class MemberUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         context["unit_search_url"] = reverse("housing:unit-search-api")
         context["society_id"] = self.get_object().society_id
         return context
+
+    def form_valid(self, form):
+        address_formset = self.get_address_formset()
+        if address_formset.is_bound and not address_formset.is_valid():
+            return self.form_invalid(form)
+        bank_formset = self.get_bank_account_formset()
+        if bank_formset.is_bound and not bank_formset.is_valid():
+            return self.form_invalid(form)
+        record_formsets = self.get_member_record_formsets()
+        record_forms_valid = [fs.is_valid() for fs in record_formsets.values() if fs.is_bound]
+        if not all(record_forms_valid):
+            return self.form_invalid(form)
+        document_form = self.get_document_upload_form()
+        if not document_form.is_valid():
+            return self.form_invalid(form)
+        with transaction.atomic():
+            response = super().form_valid(form)
+            self.save_member_addresses(address_formset, self.object)
+            self.save_member_bank_accounts(bank_formset, self.object)
+            self.save_member_record_formsets(self.object)
+            self.save_member_documents(document_form, self.object)
+        if self.request.POST.get("bank_action") == "save_add_another":
+            return redirect(
+                f"{reverse('housing:member-edit', kwargs={'pk': self.object.pk})}#member-bank-accounts-tab"
+            )
+        return response
 
     def get_success_url(self):
         return reverse("housing:member-list")

@@ -1,4 +1,4 @@
-{% load i18n %}
+{% load i18n static %}
 
 <!-- Member Add Modal -->
 <div class="modal fade" id="memberAddModal" tabindex="-1" aria-labelledby="memberAddModalLabel" aria-hidden="true">
@@ -50,6 +50,21 @@
             <div class="col-12 col-md-6">
               <label for="id_phone" class="form-label">{% translate "Phone" %}</label>
               <input type="tel" class="form-control" id="id_phone" name="phone" placeholder="{% translate 'Optional' %}">
+            </div>
+          </div>
+
+          <div class="border-top pt-3 mt-3" data-address-fields>
+            <h2 class="h6">{% translate "Member Address" %}</h2>
+            <div class="mb-2"><label class="form-label" for="member_address_type">{% translate "Address Type" %}</label><select id="member_address_type" class="form-select" name="address_type"><option value="RESIDENTIAL">{% translate "Residential" %}</option><option value="CORRESPONDENCE">{% translate "Correspondence" %}</option><option value="PERMANENT">{% translate "Permanent" %}</option></select></div>
+            <div class="mb-2"><label for="member_pin" class="form-label">{% translate "PIN Code" %}</label><div class="input-group"><input id="member_pin" class="form-control" name="postal_code" maxlength="20"><button class="btn btn-outline-primary" type="button" data-pincode-lookup data-lookup-url="{% url 'societies:pincode-lookup' '__pin__' %}">{% translate "Lookup" %}</button></div><small data-pincode-message class="text-muted">{% translate "Postal details are suggestions. Review the address." %}</small></div>
+            <div class="row g-2">
+              <div class="col-md-6"><label class="form-label">{% translate "Street / Road / Area" %}</label><input class="form-control" name="street_area"></div>
+              <div class="col-md-6"><label class="form-label">{% translate "Landmark" %}</label><input class="form-control" name="landmark"></div>
+              <div class="col-md-6"><label class="form-label">{% translate "Post Office" %}</label><input class="form-control" name="post_office"></div>
+              <div class="col-md-6"><label class="form-label">{% translate "City / Town" %}</label><input class="form-control" name="city"></div>
+              <div class="col-md-6"><label class="form-label">{% translate "District" %}</label><input class="form-control" name="district"></div>
+              <div class="col-md-6"><label class="form-label">{% translate "State" %}</label><input class="form-control" name="state"></div>
+              <div class="col-md-6"><label class="form-label">{% translate "Country" %}</label><input class="form-control" name="country" value="India"></div>
             </div>
           </div>
 

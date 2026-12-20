@@ -18,7 +18,7 @@
 {% block page_id %}society-admin{% endblock page_id %}
 
 {% block content %}
-  <div class="page-actions mb-3">
+  <div class="page-actions society-admin-actions mb-3" role="group" aria-label="{% translate 'Society administration actions' %}">
     <a href="{% url 'housing:society-detail' society.pk %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>{% translate "Back to Dashboard" %}</a>
     <a href="{% url 'housing:society-voucher-templates' society.pk %}" class="btn btn-outline-primary">
       <i class="fas fa-file-invoice me-1"></i>{% translate "Voucher Templates" %}
@@ -32,7 +32,7 @@
   </div>
 
   {# Tab navigation #}
-  <ul class="nav nav-tabs mb-3" id="societyAdminTabs" role="tablist">
+  <ul class="nav nav-tabs society-admin-tabs mb-3" id="societyAdminTabs" role="tablist" aria-label="{% translate 'Society administration sections' %}">
     <li class="nav-item" role="presentation">
       <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab" aria-controls="overview" aria-selected="true">
         <i class="fas fa-chart-line me-1"></i>{% translate "Overview" %}
@@ -136,29 +136,33 @@
       </div>
 
       {# Quick stats row #}
-      <div class="row g-3">
+      <div class="row g-3 society-admin-metrics" role="group" aria-label="{% translate 'Society overview figures' %}">
         <div class="col-12 col-sm-6 col-xl-3">
-          <div class="quick-card">
+          <div class="quick-card society-admin-metric society-admin-metric--members">
+            <span class="society-admin-metric-icon" aria-hidden="true"><i class="fas fa-users"></i></span>
             <p class="small text-muted mb-1">{% translate "Total Members" %}</p>
-            <h2 class="h4 mb-0">{{ total_members }}</h2>
+            <h2 class="h4 mb-0">{{ total_members|default:0 }}</h2>
           </div>
         </div>
         <div class="col-12 col-sm-6 col-xl-3">
-          <div class="quick-card">
+          <div class="quick-card society-admin-metric society-admin-metric--users">
+            <span class="society-admin-metric-icon" aria-hidden="true"><i class="fas fa-user-cog"></i></span>
             <p class="small text-muted mb-1">{% translate "Total Users" %}</p>
-            <h2 class="h4 mb-0">{{ total_users }}</h2>
+            <h2 class="h4 mb-0">{{ total_users|default:0 }}</h2>
           </div>
         </div>
         <div class="col-12 col-sm-6 col-xl-3">
-          <div class="quick-card">
+          <div class="quick-card society-admin-metric society-admin-metric--active">
+            <span class="society-admin-metric-icon" aria-hidden="true"><i class="fas fa-user-check"></i></span>
             <p class="small text-muted mb-1">{% translate "Active Users" %}</p>
-            <h2 class="h4 mb-0">{{ active_users }}</h2>
+            <h2 class="h4 mb-0">{{ active_users|default:0 }}</h2>
           </div>
         </div>
         <div class="col-12 col-sm-6 col-xl-3">
-          <div class="quick-card">
+          <div class="quick-card society-admin-metric society-admin-metric--pending">
+            <span class="society-admin-metric-icon" aria-hidden="true"><i class="fas fa-user-clock"></i></span>
             <p class="small text-muted mb-1">{% translate "Pending Verifications" %}</p>
-            <h2 class="h4 mb-0">{{ pending_verifications }}</h2>
+            <h2 class="h4 mb-0">{{ pending_verifications|default:0 }}</h2>
           </div>
         </div>
       </div>

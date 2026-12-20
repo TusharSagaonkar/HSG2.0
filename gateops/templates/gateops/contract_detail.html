@@ -12,7 +12,6 @@
   {% include "gateops/_messages.html" %}
 
   <div class="action-bar action-bar--responsive">
-    <a href="{% url 'gateops:contract-list' %}" class="btn-action btn-action--secondary"><i class="fas fa-arrow-left me-1"></i>Back to List</a>
     <a href="{% url 'gateops:contract-edit' contract.pk %}" class="btn-action btn-action--primary"><i class="fas fa-edit me-1"></i>Edit</a>
     <a href="{% url 'gateops:worker-register' %}?contract={{ contract.pk }}" class="btn-action btn-action--success"><i class="fas fa-user-plus me-1"></i>Register Worker</a>
     <a href="{% url 'gateops:work-permit-issue' %}?contract={{ contract.pk }}" class="btn-action btn-action--success"><i class="fas fa-id-card me-1"></i>Issue Permit</a>

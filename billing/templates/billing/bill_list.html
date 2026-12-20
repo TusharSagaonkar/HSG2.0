@@ -15,25 +15,6 @@
 {% endblock dashboard_subtitle %}
 
 {% block content %}
-  <div class="action-bar action-bar--responsive mb-4">
-    <div class="action-bar__group">
-      <a href="{% url 'housing:dashboard' %}" class="btn-action btn-action--secondary">
-        <i class="fas fa-arrow-left me-1"></i>{% translate "Dashboard" %}
-      </a>
-    </div>
-    <div class="action-bar__group action-bar__group--push">
-      <a href="{% url 'billing:charge-template-list' %}" class="btn-action btn-action--outline-primary">
-        <i class="fas fa-list-alt me-1"></i>{% translate "Charge Templates" %}
-      </a>
-      <a href="{% url 'housing:charge-template-add' %}?next={{ request.get_full_path|urlencode }}" class="btn-action btn-action--secondary">
-        <i class="fas fa-plus-circle me-1"></i>{% translate "Add Charge Template" %}
-      </a>
-      <a href="{% url 'housing:billing-generate' %}" class="btn-action btn-action--primary">
-        <i class="fas fa-plus me-1"></i>{% translate "Generate Bills" %}
-      </a>
-    </div>
-  </div>
-
   <div class="row g-3 mb-4">
     <div class="col-12 col-sm-6 col-xl-3">
       {% include "components/stat_card.html" with icon="fas fa-file-invoice" label=_("Total Bills") value=bills|length color="primary" %}

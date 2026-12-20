@@ -19,9 +19,6 @@
 
 {% block content %}
   <div class="action-bar action-bar--responsive">
-    <a href="{% url 'housing:society-list' %}" class="btn-action btn-action--secondary">
-      <i class="fas fa-arrow-left me-1"></i>{% translate "Back to societies" %}
-    </a>
     <div class="action-bar__group">
       <a href="{% url 'housing:structure-add' %}?society={{ society.pk }}" class="btn-action btn-action--primary">
         <i class="fas fa-plus me-1"></i>{% translate "Add Structure" %}

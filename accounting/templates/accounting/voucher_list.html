@@ -14,12 +14,6 @@
 {% endblock dashboard_subtitle %}
 
 {% block content %}
-  <div class="page-actions">
-    <a href="{% url 'accounting:dashboard' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>{% translate "Back to Dashboard" %}</a>
-    <a href="{% url 'accounting:voucher-entry' %}" class="btn btn-primary"><i class="fas fa-plus-circle me-1"></i>{% translate "Voucher Entry" %}</a>
-    <a href="{% url 'accounting:voucher-posting' %}" class="btn btn-outline-success"><i class="fas fa-check-circle me-1"></i>{% translate "Voucher Posting" %}</a>
-  </div>
-
   {% if scope_fallback_active %}
     <div class="alert alert-info py-2">
       {% translate "No vouchers were found in the selected financial year, so vouchers for the selected society are shown instead." %}

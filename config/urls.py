@@ -27,6 +27,7 @@ urlpatterns = [
     path("accounts/", include("allauth.urls")),
     path("housing/", include("housing.urls", namespace="housing")),
     path("accounting/", include("accounting.urls", namespace="accounting")),
+    path("vendors/", include("vendors.urls", namespace="vendors")),
     path("reports/", include("reports.urls", namespace="reports")),
     path("shares/", include("shares.urls", namespace="shares")),
     path("billing/", include("billing.urls", namespace="billing")),

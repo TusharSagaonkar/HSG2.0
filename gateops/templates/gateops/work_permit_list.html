@@ -10,11 +10,6 @@
 {% block content %}
   {% include "gateops/_messages.html" %}
 
-  <div class="action-bar action-bar--responsive">
-    <a href="{% url 'gateops:contractor-dashboard' %}" class="btn-action btn-action--secondary"><i class="fas fa-arrow-left me-1"></i>Dashboard</a>
-    <a href="{% url 'gateops:work-permit-issue' %}" class="btn-action btn-action--primary"><i class="fas fa-id-card me-1"></i>Issue Work Permit</a>
-  </div>
-
   {% if filter_contract %}
     <div class="alert alert-info d-flex align-items-start gap-2 mb-3" role="note">
       <i class="fas fa-filter mt-1"></i>
@@ -81,7 +76,6 @@
         <div class="p-5 text-center text-muted">
           <i class="fas fa-id-card fa-2x mb-3 d-block opacity-50"></i>
           <p>No work permits issued for {{ scope_society_name }} yet.</p>
-          <a href="{% url 'gateops:work-permit-issue' %}" class="btn-action btn-action--primary"><i class="fas fa-id-card me-1"></i>Issue the first work permit</a>
         </div>
       {% endif %}
     </div>

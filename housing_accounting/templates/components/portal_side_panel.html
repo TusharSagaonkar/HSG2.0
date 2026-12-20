@@ -1,0 +1,33 @@
+{% load i18n %}
+{% if request.user.is_authenticated and portal_panel %}
+<aside class="portal-side-panel" id="right-panel" aria-label="{{ portal_menu }} summary">
+  <section class="portal-card">
+    <header class="portal-card__header"><h2>At a glance</h2></header>
+    <dl class="portal-rows">
+      {% for row in portal_panel.glance %}<div class="portal-row"><dt>{{ row.label }}</dt><dd>{{ row.value }}</dd></div>{% endfor %}
+    </dl>
+  </section>
+  {% if portal_panel.is_dashboard %}
+  <section class="portal-card">
+    <header class="portal-card__header"><h2>Pending approvals</h2></header>
+    <dl class="portal-rows">{% for row in portal_panel.approvals %}<div class="portal-row"><dt>{{ row.label }}</dt><dd class="is-pending">{{ row.value }}</dd></div>{% empty %}<div class="portal-empty">No pending vouchers.</div>{% endfor %}</dl>
+  </section>
+  {% endif %}
+  <section class="portal-card">
+    <header class="portal-card__header"><h2>{{ portal_panel.context.title }}</h2></header>
+    <dl class="portal-rows">
+      {% for row in portal_panel.context.rows %}<div class="portal-row"><dt>{{ row.label }}</dt><dd class="{% if row.tone == 'warning' %}is-pending{% elif row.tone == 'danger' %}is-overdue{% elif row.tone == 'success' %}is-cleared{% endif %}">{{ row.value }}</dd></div>
+      {% empty %}<div class="portal-empty">No records available.</div>{% endfor %}
+    </dl>
+  </section>
+  {% if portal_panel.is_dashboard %}
+  <section class="portal-card">
+    <header class="portal-card__header"><h2>Collection by wing</h2></header>
+    {% for wing in portal_panel.wings %}
+      <div class="portal-wing"><div class="portal-wing__meta"><span>{{ wing.label }}</span><strong>{{ wing.percent }}%</strong></div><div class="portal-wing__track"><span style="width: {{ wing.percent }}%"></span></div><small>{{ wing.defaulters }} defaulters</small></div>
+    {% empty %}<div class="portal-empty">No wing data available.</div>{% endfor %}
+  </section>
+  {% endif %}
+  <p class="portal-note">Sample data — connect this panel to live data.</p>
+</aside>
+{% endif %}

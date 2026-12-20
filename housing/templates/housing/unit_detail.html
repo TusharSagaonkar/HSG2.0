@@ -15,9 +15,6 @@
 
 {% block content %}
   <div class="page-actions">
-    <a href="{% url 'housing:structure-unit-dashboard' %}#units-dashboard" class="btn btn-outline-secondary">
-      <i class="fas fa-arrow-left me-1"></i>{% translate "Back to Units" %}
-    </a>
     <a href="{% url 'housing:unit-add' %}?society={{ society.pk }}&structure={{ structure.pk }}" class="btn btn-outline-primary">
       <i class="fas fa-plus me-1"></i>{% translate "Add Unit" %}
     </a>

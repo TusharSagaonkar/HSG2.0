@@ -15,8 +15,6 @@
 
 {% block content %}
   <div class="page-actions">
-    <a href="{% url 'accounting:account-list' %}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i>{% translate "Back to Accounts" %}</a>
-    <a href="{% url 'accounting:trial-balance' %}" class="btn btn-outline-primary"><i class="fas fa-balance-scale me-1"></i>{% translate "Trial Balance" %}</a>
     <a href="{% url 'accounting:account-ledger-export-csv' account.pk %}?to_date={{ to_date|date:'Y-m-d' }}" class="btn btn-outline-success"><i class="fas fa-file-csv me-1"></i>{% translate "Export CSV" %}</a>
   </div>
 

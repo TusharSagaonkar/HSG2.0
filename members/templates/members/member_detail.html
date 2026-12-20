@@ -39,6 +39,13 @@
         <p class="mb-1"><strong>{% translate "End Date:" %}</strong> {{ member.end_date|date:"M d, Y"|default:"-" }}</p>
         <p class="mb-1"><strong>{% translate "Email:" %}</strong> {{ member.email|default:"-" }}</p>
         <p class="mb-0"><strong>{% translate "Phone:" %}</strong> {{ member.phone|default:"-" }}</p>
+        {% if member.addresses.exists %}
+          <div class="mt-2"><strong>{% translate "Addresses:" %}</strong>
+            {% for address in member.addresses.all %}
+              <div class="small mt-1"><span class="fw-semibold">{{ address.get_address_type_display }}:</span> {{ address.unit_number }} {{ address.building_name }} {{ address.street_area }}{% if address.city %}, {{ address.city }}{% endif %}{% if address.state %}, {{ address.state }}{% endif %}{% if address.postal_code %} {{ address.postal_code }}{% endif %}</div>
+            {% endfor %}
+          </div>
+        {% elif member.address %}<p class="mt-2 mb-0"><strong>{% translate "Address:" %}</strong> {{ member.address }}{% if member.address.state %}, {{ member.address.state }}{% endif %}{% if member.address.postal_code %} {{ member.address.postal_code }}{% endif %}</p>{% endif %}
       </div>
     </div>
     <div class="col-12 col-md-6">

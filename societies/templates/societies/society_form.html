@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load crispy_forms_tags i18n %}
+{% load crispy_forms_tags i18n static %}
 
 {% block title %}{% if society %}Edit Society{% else %}New Society Onboarding{% endif %} | Housing Accounting System{% endblock title %}
 {% block dashboard_title %}{% if society %}Edit Society{% else %}Society Onboarding{% endif %}{% endblock dashboard_title %}
@@ -34,6 +34,8 @@
         <div class="content-card__body">
           <form 
             id="society-form"
+            enctype="multipart/form-data"
+            hx-encoding="multipart/form-data"
             hx-post="{% if society %}{% url 'societies:society-update' society.pk %}{% else %}{% url 'societies:society-create' %}{% endif %}"
             hx-target="#form-container"
             hx-swap="outerHTML"
@@ -66,6 +68,20 @@
                   {% endif %}
                 </div>
                 <small class="form-text text-muted">The official name of the housing society</small>
+              </div>
+
+              <div class="mb-3" data-address-fields>
+                <h4 class="h6 mt-4">Registered address details</h4>
+                <div class="row g-3">
+                  {% for field in form %}
+                    {% if field.name == 'postal_code' %}
+                      <div class="col-md-6"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label><div class="input-group">{{ field }}<button class="btn btn-outline-primary" type="button" data-pincode-lookup data-lookup-url="{% url 'societies:pincode-lookup' '__pin__' %}">Lookup</button></div></div>
+                    {% elif field.name == 'street_area' or field.name == 'landmark' or field.name == 'post_office' or field.name == 'city' or field.name == 'district' or field.name == 'state' or field.name == 'country' %}
+                      <div class="col-md-6"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+                    {% endif %}
+                  {% endfor %}
+                  <div class="col-12"><small class="text-muted" data-pincode-message>PIN lookup fills suggested postal details; review the address.</small></div>
+                </div>
               </div>
 
               <div class="mb-3">
@@ -117,6 +133,58 @@
                 <small class="form-text text-muted">Complete address of the society</small>
               </div>
 
+              <div class="border-top pt-3 mt-4">
+                <h3 class="h6">Society Documents</h3>
+                <p class="text-muted small">Choose a predefined name or add a document name to this society's list.</p>
+                {% for error in document_upload_form.non_field_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+                <div class="mb-3" data-document-upload-form>
+                  <label class="form-label" for="{{ document_upload_form.document_type.id_for_label }}">{{ document_upload_form.document_type.label }}</label>
+                  {{ document_upload_form.document_type }}
+                  {% for error in document_upload_form.document_type.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                  <div class="mt-2 {% if document_upload_form.document_type.value != '__custom__' and not document_upload_form.new_document_type.value %}d-none{% endif %}" data-custom-document-type>
+                    <label class="form-label" for="{{ document_upload_form.new_document_type.id_for_label }}">{{ document_upload_form.new_document_type.label }}</label>
+                    {{ document_upload_form.new_document_type }}
+                    {% for error in document_upload_form.new_document_type.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                  </div>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label" for="{{ document_upload_form.files.id_for_label }}">{{ document_upload_form.files.label }}</label>
+                  {{ document_upload_form.files }}
+                  {% for error in document_upload_form.files.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+                  <small class="form-text text-muted">PDF, images, ZIP, TXT, CSV, Office, JSON, and XML files are supported. Multiple files can be selected.</small>
+                </div>
+                {% if society_documents %}
+                  <div class="list-group">
+                    {% for document in society_documents %}
+                      <div class="list-group-item d-flex justify-content-between align-items-center gap-3">
+                        <div class="min-w-0"><div class="fw-semibold">{{ document.document_name }}</div><small class="text-muted">{{ document.original_filename }} · {{ document.file_size|filesizeformat }} · {{ document.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</small></div>
+                        <a class="btn btn-sm btn-outline-primary flex-shrink-0" href="{% url 'societies:document-download' document.pk %}">Download</a>
+                      </div>
+                    {% endfor %}
+                  </div>
+                {% else %}
+                  <p class="text-muted small mb-0">No documents uploaded yet.</p>
+                {% endif %}
+              </div>
+
+              <div class="border-top pt-3 mt-4" id="society-bank-accounts">
+                <h3 class="h6">Bank Accounts</h3>
+                <p class="text-muted small">Add the society's bank accounts and mark one primary account if appropriate.</p>
+                {% if bank_account_formset.non_form_errors %}<div class="alert alert-danger">{{ bank_account_formset.non_form_errors }}</div>{% endif %}
+                {{ bank_account_formset.management_form }}
+                <div id="society-bank-account-list">
+                  {% for bank_form in bank_account_formset %}
+                    {% include "housing/partials/universal_bank_account_form.html" with bank_form=bank_form %}
+                  {% endfor %}
+                </div>
+                <template id="empty-society-bank-account-form">{% include "housing/partials/universal_bank_account_form.html" with bank_form=bank_account_formset.empty_form %}</template>
+                <button class="btn btn-outline-primary" type="button" id="add-society-bank-account">Add bank account</button>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                  <button class="btn btn-primary" type="submit" name="bank_action" value="save">Save</button>
+                  <button class="btn btn-outline-primary" type="submit" name="bank_action" value="save_add_another">Save &amp; Add Another</button>
+                </div>
+              </div>
+
               <div class="d-flex gap-2 justify-content-end mt-4">
                 <a href="{% url 'societies:society-list' %}" class="btn btn-secondary">
                   <i class="fas fa-times me-1"></i>Cancel
@@ -162,6 +230,24 @@
   </div>
 
   <script>
+  (function() {
+    const list = document.getElementById("society-bank-account-list");
+    const add = document.getElementById("add-society-bank-account");
+    const total = document.getElementById("id_bank_accounts-TOTAL_FORMS");
+    const template = document.getElementById("empty-society-bank-account-form");
+    if (!list || !add || !total || !template) return;
+    add.addEventListener("click", function() {
+      const index = Number(total.value);
+      list.insertAdjacentHTML("beforeend", template.innerHTML.replaceAll("__prefix__", index));
+      total.value = index + 1;
+      list.lastElementChild.querySelector("[data-bank-account-number]").textContent = index + 1;
+    });
+    list.querySelectorAll(".universal-bank-account-entry").forEach((entry, index) => {
+      entry.querySelector("[data-bank-account-number]").textContent = index + 1;
+    });
+  })();
+</script>
+<script>
     document.body.addEventListener('htmx:afterSwap', function(evt) {
       if (evt.detail.successful && evt.detail.xhr.status === 200) {
         const response = evt.detail.xhr.responseText;

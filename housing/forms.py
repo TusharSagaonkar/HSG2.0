@@ -11,6 +11,8 @@ from django.utils.translation import gettext_lazy as _
 from societies.models import Society
 from societies.models import SocietyConfig
 from members.models import Member
+from members.forms import AddressFieldsMixin
+from societies.models import Address
 from members.models import Structure
 from members.models import Unit
 from members.models import UnitOccupancy
@@ -522,7 +524,18 @@ class UnitOccupancyForm(BootstrapModelForm):
             )
 
 
-class MemberForm(BootstrapModelForm):
+class MemberForm(AddressFieldsMixin, BootstrapModelForm):
+    unit_number = forms.CharField(max_length=100, required=False, label=_("House / Flat / Unit No."))
+    building_name = forms.CharField(max_length=200, required=False, label=_("Building / Society Name"))
+    street_area = forms.CharField(max_length=255, required=False, label=_("Street / Road / Area"))
+    landmark = forms.CharField(max_length=255, required=False)
+    postal_code = forms.CharField(max_length=20, required=False, label=_("PIN / Postal Code"))
+    post_office = forms.CharField(max_length=150, required=False)
+    city = forms.CharField(max_length=150, required=False)
+    district = forms.CharField(max_length=150, required=False)
+    state = forms.CharField(max_length=150, required=False)
+    country = forms.CharField(max_length=100, required=False, initial="India")
+    address_type = forms.ChoiceField(choices=Address.AddressType.choices, required=False, initial=Address.AddressType.RESIDENTIAL)
     unit_search = forms.CharField(
         required=False,
         label=_("Unit Search"),
@@ -538,6 +551,9 @@ class MemberForm(BootstrapModelForm):
             "full_name",
             "email",
             "phone",
+            "unit_number", "building_name", "street_area", "landmark", "postal_code",
+            "post_office", "city", "district", "state", "country",
+            "address_type",
             "role",
             "status",
             "receivable_account",
@@ -588,11 +604,30 @@ class MemberForm(BootstrapModelForm):
 
         if self.instance and self.instance.pk and self.instance.unit_id:
             self.fields["unit_search"].initial = self.instance.unit.identifier
+        self._init_address_fields(self.instance.address if self.instance and self.instance.pk else None)
+        if self.instance and self.instance.pk and self.instance.address_id:
+            self.fields["address_type"].initial = self.instance.address.address_type
 
         self.fields["full_name"].widget.attrs.setdefault("placeholder", _("Enter member name"))
         self.fields["email"].widget.attrs.setdefault("placeholder", _("name@example.com"))
         self.fields["phone"].widget.attrs.setdefault("placeholder", _("Optional phone number"))
         self.fields["receivable_account"].empty_label = _("Choose receivable account")
+
+    def save(self, commit=True):
+        member = super().save(commit=False)
+        if commit:
+            member.save()
+            if any(self.cleaned_data.get(field) for field in self.address_fields if field != "country"):
+                address = self._save_address(
+                    member.society, member.address_id,
+                    self.cleaned_data.get("address_type") or Address.AddressType.RESIDENTIAL,
+                )
+                member.address = address
+                member.save(update_fields=["address"])
+                if address:
+                    member.addresses.add(address)
+            self.save_m2m()
+        return member
 
     def _configure_receivable_field(self, selected_society_id):
         receivable_queryset = Account.objects.filter(
@@ -713,6 +748,32 @@ class BillingGenerationForm(BootstrapForm):
         if period_start and bill_date and bill_date < period_start:
             raise forms.ValidationError("Bill date cannot be before period start date.")
         return cleaned
+
+
+class MemberAddressForm(forms.ModelForm):
+    class Meta:
+        model = Address
+        fields = [
+            "address_type", "street_area",
+            "landmark", "postal_code", "post_office", "city", "district",
+            "state", "country",
+        ]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            field.widget.attrs["class"] = "form-select" if isinstance(field.widget, forms.Select) else "form-control"
+        self.fields["country"].initial = self.fields["country"].initial or "India"
+
+
+MemberAddressFormSet = forms.modelformset_factory(
+    Address,
+    form=MemberAddressForm,
+    extra=1,
+    can_delete=True,
+    max_num=20,
+    validate_max=True,
+)
 
 
 class ReceiptPostingForm(BootstrapForm):
